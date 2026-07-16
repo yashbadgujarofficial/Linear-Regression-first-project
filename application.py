@@ -14,10 +14,12 @@ scaler = pickle.load(open('models/scaler.pk1','rb'))
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('home.html')
 
 @app.route('/predict',methods=['GET','POST'])
 def predict_datapoint():
+    form_data = request.form.to_dict() if request.method == 'POST' else {}
+
     if request.method == 'POST':
         Temperature = float(request.form.get('Temperature'))
         RH = float(request.form.get('RH'))
@@ -31,9 +33,10 @@ def predict_datapoint():
         
         new_data_scaled = scaler.transform([[Temperature, RH, Ws, Rain, FFMC, DMC, ISI,Classes, Region]])
         result = ridge.predict(new_data_scaled)
-        return render_template('home.html', result=result[0])
+        formatted_result = float(f"{result[0]:.2f}")
+        return render_template('home.html', result=formatted_result, form_data=form_data)
     else:
-        return render_template('home.html')
+        return render_template('home.html', form_data=form_data)
 
 if __name__ == "__main__":
     app.run(host='0.0.0.0')

@@ -9,25 +9,41 @@
 		body {
 			min-height: 100vh;
 			margin: 0;
-			padding: 0;
+			padding: 24px;
 			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 			background: linear-gradient(120deg, #0f2027, #2c5364 70%, #4ca1af 100%);
 			background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1500&q=80');
 			background-size: cover;
 			background-repeat: no-repeat;
 			background-attachment: fixed;
-			display: flex;
-			align-items: center;
-			justify-content: center;
 		}
-		.form-container {
-			background: rgba(255,255,255,0.92);
+		.page-shell {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			align-items: flex-start;
+			gap: 24px;
+			max-width: 980px;
+			margin: 0 auto;
+			padding: 24px 0;
+		}
+		.form-container, .result-card {
+			background: rgba(255,255,255,0.95);
 			border-radius: 18px;
 			box-shadow: 0 8px 32px rgba(44,83,100,0.18);
+			backdrop-filter: blur(6px);
+		}
+		.form-container {
 			padding: 40px 36px 32px 36px;
+			max-width: 460px;
+			width: 100%;
+		}
+		.result-card {
+			padding: 28px 32px;
 			max-width: 420px;
 			width: 100%;
-			margin: 40px 0;
+			text-align: center;
+			border-top: 5px solid #4ca1af;
 		}
 		h1 {
 			text-align: center;
@@ -73,6 +89,27 @@
 		.predict-btn:hover {
 			background: linear-gradient(90deg, #2c5364, #4ca1af);
 		}
+		.result-badge {
+			display: inline-block;
+			padding: 6px 12px;
+			border-radius: 999px;
+			background: #e8f5f3;
+			color: #2c5364;
+			font-size: 0.9rem;
+			font-weight: 600;
+			margin-bottom: 10px;
+		}
+		.result-value {
+			font-size: 2.6rem;
+			font-weight: 800;
+			color: #4ca1af;
+			margin: 10px 0 6px 0;
+		}
+		.result-meta {
+			color: #607d8b;
+			font-size: 1rem;
+			margin: 0;
+		}
 		.footer {
 			text-align: center;
 			margin-top: 18px;
@@ -82,50 +119,51 @@
 	</style>
 </head>
 <body>
+	<div class="page-shell">
 	<form class="form-container" method="POST" action="{{url_for('predict_datapoint')}}">
 		<h1>Forest Fire Prediction</h1>
 		<div class="input-group">
 			<label for="Temperature">Temperature (°C)</label>
-			<input type="number" step="any" name="Temperature" id="Temperature" required>
+			<input type="number" step="any" name="Temperature" id="Temperature" value="{{ (form_data or {}).get('Temperature', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="RH">Relative Humidity (%)</label>
-			<input type="number" step="any" name="RH" id="RH" required>
+			<input type="number" step="any" name="RH" id="RH" value="{{ (form_data or {}).get('RH', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="Ws">Wind Speed (km/h)</label>
-			<input type="number" step="any" name="Ws" id="Ws" required>
+			<input type="number" step="any" name="Ws" id="Ws" value="{{ (form_data or {}).get('Ws', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="Rain">Rain (mm)</label>
-			<input type="number" step="any" name="Rain" id="Rain" required>
+			<input type="number" step="any" name="Rain" id="Rain" value="{{ (form_data or {}).get('Rain', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="FFMC">FFMC</label>
-			<input type="number" step="any" name="FFMC" id="FFMC" required>
+			<input type="number" step="any" name="FFMC" id="FFMC" value="{{ (form_data or {}).get('FFMC', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="DMC">DMC</label>
-			<input type="number" step="any" name="DMC" id="DMC" required>
+			<input type="number" step="any" name="DMC" id="DMC" value="{{ (form_data or {}).get('DMC', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="ISI">ISI</label>
-			<input type="number" step="any" name="ISI" id="ISI" required>
+			<input type="number" step="any" name="ISI" id="ISI" value="{{ (form_data or {}).get('ISI', '') }}" required>
 		</div>
 		<div class="input-group">
 			<label for="Classes">Classes</label>
 			<select name="Classes" id="Classes" required>
 				<option value="">Select Class</option>
-				<option value="0">Fire</option>
-				<option value="1">Not Fire</option>
+				<option value="0" {% if (form_data or {}).get('Classes') == '0' %}selected{% endif %}>Fire</option>
+				<option value="1" {% if (form_data or {}).get('Classes') == '1' %}selected{% endif %}>Not Fire</option>
 			</select>
 		</div>
 		<div class="input-group">
 			<label for="Region">Region</label>
 			<select name="Region" id="Region" required>
 				<option value="">Select Region</option>
-				<option value="0">Bejaia</option>
-				<option value="1">Sidi-Bel Abbes</option>
+				<option value="0" {% if (form_data or {}).get('Region') == '0' %}selected{% endif %}>Bejaia</option>
+				<option value="1" {% if (form_data or {}).get('Region') == '1' %}selected{% endif %}>Sidi-Bel Abbes</option>
 			</select>
 		</div>
 		<button class="predict-btn" type="submit">Predict</button>
@@ -133,11 +171,13 @@
 	</form>
 
 	{% if result is defined %}
-	<div style="max-width: 420px; margin: 24px auto 0 auto; background: rgba(255,255,255,0.96); border-radius: 14px; box-shadow: 0 4px 18px rgba(44,83,100,0.10); padding: 28px 32px; text-align: center;">
-		<h2 style="color: #2c5364; margin-bottom: 10px;">Predicted FWI Value</h2>
-		<div style="font-size: 2.2rem; color: #4ca1af; font-weight: bold; margin-bottom: 8px;">{{ result }}</div>
-		<div style="color: #607d8b; font-size: 1.05rem;">This is the predicted Fire Weather Index (FWI) based on your input.</div>
+	<div class="result-card">
+		<div class="result-badge">Prediction Complete</div>
+		<h2 style="color: #2c5364; margin: 0 0 8px 0;">Predicted FWI Value</h2>
+		<div class="result-value">{{ result }}</div>
+		<p class="result-meta">This is the predicted Fire Weather Index (FWI) based on your input.</p>
 	</div>
 	{% endif %}
+	</div>
 </body>
 </html>
